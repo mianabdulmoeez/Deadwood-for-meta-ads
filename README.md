@@ -60,17 +60,17 @@ Windows: `go build -o deadwood.exe ./cmd/deadwood`
 
 ## What you get
 
-- **One decision per ad** — Pause, Trim, Scale, Watch, Keep, or Too
-  early — each with the number behind it in plain English.
-- **Deadwood total** — spend on ads that spent at least 2x the target
+- **One decision per ad** - Pause, Trim, Scale, Watch, Keep, or Too
+  early, each with the number behind it in plain English.
+- **Deadwood total** - spend on ads that spent at least 2x the target
   cost of a result and produced none.
-- **Creative fatigue flags** — frequency at or above 2.5 with CTR down
+- **Creative fatigue flags** - frequency at or above 2.5 with CTR down
   25% or more in the second half of the period (needs a daily breakdown).
-- **Account findings** — budget spread too thin to learn, placements
+- **Account findings** - budget spread too thin to learn, placements
   spending with no results, no clear winner to scale.
-- **Budget moves** — how much pausing and trimming frees, how much of it
+- **Budget moves** - how much pausing and trimming frees, how much of it
   winners can absorb at +20% each, and how much to hold for new tests.
-- **Three report formats** — terminal, self-contained HTML for clients,
+- **Three report formats** - terminal, self-contained HTML for clients,
   CSV cut sheet, plus JSON for scripts.
 
 ## The rules, in short
