@@ -1,0 +1,19 @@
+# Built binaries
+/deadwood
+/deadwood.exe
+*.test
+
+# Reports generated while trying Deadwood out
+/report.html
+/actions.csv
+/report.json
+
+# Real ad account exports do not belong in git
+*.csv
+!examples/*.csv
+!internal/sample/sample.csv
+
+# Editor and OS noise
+.DS_Store
+.idea/
+.vscode/
