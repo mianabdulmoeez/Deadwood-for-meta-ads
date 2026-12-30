@@ -45,6 +45,39 @@ Not enough spend to judge, including zero-result ads that have not yet
 spent 2x target. Deadwood would rather say "too early" than kill a test
 on noise.
 
+## Conversion lag: mature spend only
+
+Zero conversions is not always zero intent. In lead generation the
+result can land days after the click: the lead sits in a CRM, offline
+conversions get imported in batches, or the attribution window is
+longer than the export period. Judging that spend today pauses ads
+whose results simply have not arrived yet.
+
+Set `--lag-days` to your typical click-to-result lag, and Deadwood
+judges zero-result ads on **mature spend** only: spend older than the
+lag window, counted back from the last day in the export.
+
+```bash
+deadwood analyze export.csv --target-cpl 25 --lag-days 3
+```
+
+- An ad that crossed 2x target only inside the lag window is held as
+  **Too early**, with the mature and recent spend shown separately.
+  None of it counts as deadwood.
+- An ad whose mature spend alone crossed 2x target with zero results
+  still gets **Pause**. Lag explains recent spend, not old spend.
+- This needs **Breakdown by Day** in the export. Without dates,
+  Deadwood cannot age the spend and does not guess: the spend-only
+  rule applies, exactly as before.
+- Off by default (`--lag-days 0`), because lag is account-specific.
+  Instant-result accounts (most e-commerce) should leave it off;
+  long-cycle lead gen should set it to the real lag, not a hope.
+
+The guardrail covers zero-result Pause verdicts. It does not yet
+lag-adjust Trim: a cost per result can also look worse than it is
+while results are still landing, so read Trim verdicts inside your
+lag window with that in mind.
+
 ## Account score
 
 Starts at 100. Deadwood and above-target excess as a share of spend pull
@@ -68,7 +101,9 @@ a winner too hard is how winners stop winning.
 - Lead quality. A cheap lead that never buys is not cheap. If you track
   qualified leads or revenue downstream, judge targets against those.
 - Attribution windows and view-through conversions beyond what the
-  export contains.
+  export contains. `--lag-days` covers the part you can measure:
+  how long results take to land. It cannot see conversions that
+  never reach the export at all.
 - Your margins. Target cost per result is your number to set.
 
 Deadwood proposes. You decide, in Ads Manager, like always.

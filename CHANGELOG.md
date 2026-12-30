@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Conversion-lag guardrail: `--lag-days N` judges zero-result ads on
+  mature spend only (spend older than the lag window), so recent
+  spend whose leads may not have landed yet cannot earn a Pause
+  verdict on its own. Held ads read as Too early with the mature and
+  recent spend shown, and none of their spend counts as deadwood.
+  Needs a daily breakdown in the export; off by default, so existing
+  reports are unchanged.
+
 ## 0.1.0
 
 First release.

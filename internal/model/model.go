@@ -44,6 +44,15 @@ type Config struct {
 	// MinResultsToScale guards against calling an ad a winner on one
 	// lucky conversion. Default 3.
 	MinResultsToScale float64
+	// LagDays is the conversion-lag window: how many days results
+	// typically take to land after the click (lead lag, offline CRM
+	// imports, a long attribution window). Zero-result ads are judged
+	// on mature spend only: spend older than this window. Spend inside
+	// the window may still convert, so it cannot earn a Pause verdict
+	// on its own. Zero (the default) turns the guardrail off and keeps
+	// the original spend-only rule. Needs a daily breakdown in the
+	// export; without dates there is nothing to age.
+	LagDays int
 }
 
 // WithDefaults fills zero fields with the documented defaults.
@@ -92,6 +101,14 @@ type AdSummary struct {
 	CostPerResult float64 `json:"cost_per_result"`
 	ROAS          float64 `json:"roas,omitempty"`
 	Days          int     `json:"days"`
+	// FirstDate and LastDate are the earliest and latest dated rows
+	// for this ad, when the export was broken down by day.
+	FirstDate string `json:"first_date,omitempty"`
+	LastDate  string `json:"last_date,omitempty"`
+	// MatureSpend is spend older than the conversion-lag window
+	// (Config.LagDays) relative to the export period end. With no lag
+	// window set, or no dates in the export, it equals Spend.
+	MatureSpend float64 `json:"mature_spend,omitempty"`
 	// CTRChangePercent compares the second half of the period with the
 	// first half when daily rows are available. Negative means the ad
 	// is wearing out. Zero when it cannot be measured.

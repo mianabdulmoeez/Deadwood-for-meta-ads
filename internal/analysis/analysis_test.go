@@ -91,3 +91,69 @@ func TestWinnerNeedsEnoughResults(t *testing.T) {
 		t.Fatalf("proven winner should scale, got %s", got)
 	}
 }
+
+func TestConversionLagHoldsRecentZeroResultAd(t *testing.T) {
+	// Period ends 2026-12-14, lag window 3 days, so spend after
+	// 2026-12-11 is too recent to judge. "New Test" crossed 2x target
+	// only inside that window, so it is held, not paused, and none of
+	// its spend counts as deadwood. "Old Test" crossed it on mature
+	// spend, so the Pause verdict stands.
+	rows := []model.Row{
+		{Date: "2026-12-01", Campaign: "C", AdSet: "S", Ad: "Winner", Spend: 500, Results: 25, Impressions: 20000, Clicks: 400},
+		{Date: "2026-12-14", Campaign: "C", AdSet: "S", Ad: "Winner", Spend: 50, Results: 2, Impressions: 2000, Clicks: 40},
+		{Date: "2026-12-13", Campaign: "C", AdSet: "S", Ad: "New Test", Spend: 40, Impressions: 2000, Clicks: 30},
+		{Date: "2026-12-14", Campaign: "C", AdSet: "S", Ad: "New Test", Spend: 40, Impressions: 2000, Clicks: 30},
+		{Date: "2026-12-01", Campaign: "C", AdSet: "S", Ad: "Old Test", Spend: 80, Impressions: 4000, Clicks: 60},
+		{Date: "2026-12-14", Campaign: "C", AdSet: "S", Ad: "Old Test", Spend: 10, Impressions: 500, Clicks: 8},
+	}
+	report := Analyze(rows, "x", model.Config{TargetCostPerResult: 25, LagDays: 3})
+
+	held := verdictFor(t, report, "New Test")
+	if held.Verdict != model.VerdictTooEarly {
+		t.Fatalf("recent zero-result ad should be held as Too early, got %s / %q", held.Verdict, held.Reason)
+	}
+	if !strings.Contains(held.Reason, "conversion-lag") {
+		t.Fatalf("held reason should name the lag window, got %q", held.Reason)
+	}
+	if got := verdictFor(t, report, "Old Test").Verdict; got != model.VerdictPause {
+		t.Fatalf("mature zero-result ad should still pause, got %s", got)
+	}
+	if report.DeadwoodSpend != 90 {
+		t.Fatalf("deadwood should count only the mature Pause ad ($90), got %.2f", report.DeadwoodSpend)
+	}
+	found := false
+	for _, f := range report.Findings {
+		if f.Kind == "conversion-lag" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("expected a conversion-lag finding for the held ad")
+	}
+}
+
+func TestNoLagWindowKeepsSpendOnlyRule(t *testing.T) {
+	// Without --lag-days, behaviour is exactly as before: a recent
+	// zero-result ad past 2x target is Pause.
+	rows := []model.Row{
+		{Date: "2026-12-14", Campaign: "C", AdSet: "S", Ad: "New Test", Spend: 80, Impressions: 4000, Clicks: 60},
+		{Date: "2026-12-14", Campaign: "C", AdSet: "S", Ad: "Winner", Spend: 500, Results: 25, Impressions: 20000, Clicks: 400},
+	}
+	report := Analyze(rows, "x", model.Config{TargetCostPerResult: 25})
+	if got := verdictFor(t, report, "New Test").Verdict; got != model.VerdictPause {
+		t.Fatalf("without a lag window the spend-only rule should pause it, got %s", got)
+	}
+}
+
+func TestLagWindowWithoutDatesDoesNotExcuseSpend(t *testing.T) {
+	// No daily breakdown means spend cannot be aged, so the guardrail
+	// must not silently excuse it.
+	rows := []model.Row{
+		{Campaign: "C", AdSet: "S", Ad: "Undated", Spend: 80, Impressions: 4000, Clicks: 60},
+		{Campaign: "C", AdSet: "S", Ad: "Winner", Spend: 500, Results: 25, Impressions: 20000, Clicks: 400},
+	}
+	report := Analyze(rows, "x", model.Config{TargetCostPerResult: 25, LagDays: 7})
+	if got := verdictFor(t, report, "Undated").Verdict; got != model.VerdictPause {
+		t.Fatalf("undated spend should not be excused by the lag window, got %s", got)
+	}
+}

@@ -30,7 +30,7 @@ import (
 	"github.com/mianabdulmoeez/deadwood-for-meta-ads/internal/sample"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func main() {
 	args := os.Args[1:]
@@ -77,6 +77,8 @@ Flags:
   --deadwood-x 2         zero-result spend, as a multiple of target, that counts as deadwood
   --expensive-x 1.8      cost-per-result multiple of target that counts as a trim
   --max-deadwood-pct 10  exit 1 if deadwood exceeds this % of spend (for scripts/CI)
+  --lag-days 3           conversion-lag window: judge zero-result ads on spend
+                         older than this many days (needs Breakdown by Day)
 
 Exporting from Meta: Ads Manager -> Ads tab -> Columns: include Amount spent,
 Impressions, Link clicks, Frequency, Results -> Breakdown by Day (optional,
@@ -98,7 +100,12 @@ func runAnalyze(args []string, embeddedSample string) int {
 	deadwoodX := fs.Float64("deadwood-x", 2, "deadwood spend multiple of target")
 	expensiveX := fs.Float64("expensive-x", 1.8, "expensive cost-per-result multiple of target")
 	maxDeadwoodPct := fs.Float64("max-deadwood-pct", -1, "fail if deadwood exceeds this percent of spend")
+	lagDays := fs.Int("lag-days", 0, "conversion-lag window in days")
 	if err := fs.Parse(reorderArgs(args)); err != nil {
+		return 2
+	}
+	if *lagDays < 0 {
+		fmt.Fprintln(os.Stderr, "error: --lag-days cannot be negative")
 		return 2
 	}
 
@@ -144,6 +151,7 @@ func runAnalyze(args []string, embeddedSample string) int {
 		Currency:            *currency,
 		DeadwoodMultiplier:  *deadwoodX,
 		ExpensiveMultiplier: *expensiveX,
+		LagDays:             *lagDays,
 	}
 	rep := analysis.Analyze(rows, sourceName, cfg)
 	report.WriteTerminal(os.Stdout, rep)
@@ -212,6 +220,7 @@ func reorderArgs(args []string) []string {
 		"-deadwood-x": true, "--deadwood-x": true,
 		"-expensive-x": true, "--expensive-x": true,
 		"-max-deadwood-pct": true, "--max-deadwood-pct": true,
+		"-lag-days": true, "--lag-days": true,
 	}
 	var flags, positional []string
 	for i := 0; i < len(args); i++ {

@@ -64,6 +64,11 @@ Windows: `go build -o deadwood.exe ./cmd/deadwood`
   early, each with the number behind it in plain English.
 - **Deadwood total** - spend on ads that spent at least 2x the target
   cost of a result and produced none.
+- **Conversion-lag guardrail** - set `--lag-days` to how long results
+  take to land in your account (lead lag, offline CRM imports, a long
+  attribution window), and zero-result ads are judged on mature spend
+  only. Recent spend that may still convert cannot earn a Pause
+  verdict on its own. Needs a daily breakdown in the export.
 - **Creative fatigue flags** - frequency at or above 2.5 with CTR down
   25% or more in the second half of the period (needs a daily breakdown).
 - **Account findings** - budget spread too thin to learn, placements
@@ -104,6 +109,8 @@ Deadwood tells you to check tracking instead of inventing a target.
 --deadwood-x 2         zero-result spend multiple of target that counts as deadwood
 --expensive-x 1.8      cost-per-result multiple of target that counts as a trim
 --max-deadwood-pct 10  exit 1 if deadwood exceeds this % of spend (scripts/CI)
+--lag-days 3           conversion-lag window: judge zero-result ads on spend
+                       older than this many days (needs Breakdown by Day)
 ```
 
 Without a target flag, Deadwood judges against the account's own average
